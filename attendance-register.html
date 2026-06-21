@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Attendance Register — Smart Attendance Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#FAF6EC;
+    --paper-edge:#F1EADA;
+    --rule:#C9D9E8;
+    --margin:#D2645E;
+    --ink:#25324A;
+    --ink-light:#5B6B8C;
+    --ink-faint:#93A1B8;
+    --present:#3F8F5F;
+    --present-deep:#2E6E47;
+    --danger:#C0413B;
+    --danger-deep:#9A2F2B;
+    --gold:#C8932B;
+  }
+
+  *{ box-sizing:border-box; }
+
+  body{
+    margin:0;
+    min-height:100vh;
+    background-color:var(--paper);
+    background-image:
+      repeating-linear-gradient(to bottom, transparent, transparent 34px, var(--rule) 35px);
+    background-position: 0 110px;
+    font-family:'IBM Plex Sans', sans-serif;
+    color:var(--ink);
+    position:relative;
+  }
+
+  /* red margin rule, notebook-style */
+  body::before{
+    content:"";
+    position:absolute;
+    top:0; bottom:0;
+    left:64px;
+    width:2px;
+    background:var(--margin);
+    opacity:0.55;
+    z-index:0;
+  }
+  @media (max-width:640px){
+    body::before{ left:28px; }
+  }
+
+  .page{
+    position:relative;
+    z-index:1;
+    max-width:980px;
+    margin:0 auto;
+    padding:48px 32px 64px 92px;
+  }
+  @media (max-width:640px){
+    .page{ padding:32px 18px 48px 48px; }
+  }
+
+  header{ margin-bottom:36px; }
+  .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    letter-spacing:0.16em;
+    text-transform:uppercase;
+    color:var(--ink-light);
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  .eyebrow::before{
+    content:"";
+    width:8px; height:8px;
+    border-radius:50%;
+    background:var(--margin);
+    display:inline-block;
+  }
+  h1{
+    font-family:'Kalam', cursive;
+    font-weight:700;
+    font-size:clamp(34px, 5.5vw, 52px);
+    margin:6px 0 4px;
+    color:var(--ink);
+    line-height:1.05;
+  }
+  .subtitle{
+    font-size:15px;
+    color:var(--ink-light);
+    max-width:480px;
+    line-height:1.5;
+  }
+
+  .grid{
+    display:grid;
+    grid-template-columns: 1.05fr 0.95fr;
+    gap:40px;
+    align-items:start;
+  }
+  @media (max-width:780px){
+    .grid{ grid-template-columns:1fr; }
+  }
+
+  /* ----- LEDGER (inputs) ----- */
+  .ledger{
+    background:rgba(255,255,255,0.5);
+    border:1px solid rgba(37,50,74,0.1);
+    border-radius:6px;
+    padding:26px 26px 22px;
+  }
+  .ledger-title{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:var(--ink-faint);
+    margin-bottom:18px;
+    border-bottom:1px dashed var(--rule);
+    padding-bottom:10px;
+  }
+
+  .row{
+    margin-bottom:20px;
+  }
+  .row label{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    font-size:14.5px;
+    color:var(--ink);
+    margin-bottom:7px;
+  }
+  .row label .hint{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color:var(--ink-faint);
+    font-weight:400;
+  }
+
+  .field{
+    position:relative;
+    display:flex;
+    align-items:center;
+    border-bottom:2px solid var(--ink);
+    padding-bottom:6px;
+  }
+  .field input[type=number]{
+    width:100%;
+    border:none;
+    background:transparent;
+    outline:none;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:22px;
+    font-weight:600;
+    color:var(--ink);
+    -moz-appearance:textfield;
+  }
+  .field input[type=number]::-webkit-outer-spin-button,
+  .field input[type=number]::-webkit-inner-spin-button{
+    -webkit-appearance:none; margin:0;
+  }
+  .field .unit{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    color:var(--ink-faint);
+    white-space:nowrap;
+  }
+
+  .target-row{ margin-top:26px; }
+  .target-value{
+    font-family:'IBM Plex Mono', monospace;
+    font-weight:700;
+    font-size:22px;
+    color:var(--gold);
+  }
+  input[type=range]{
+    -webkit-appearance:none;
+    width:100%;
+    height:4px;
+    border-radius:2px;
+    background:linear-gradient(to right, var(--gold) 0%, var(--gold) var(--fillpct,75%), var(--rule) var(--fillpct,75%), var(--rule) 100%);
+    margin-top:10px;
+    cursor:pointer;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;
+    width:18px; height:18px;
+    border-radius:50%;
+    background:var(--paper);
+    border:3px solid var(--gold);
+    cursor:pointer;
+    margin-top:-7px;
+  }
+  input[type=range]::-moz-range-thumb{
+    width:16px; height:16px;
+    border-radius:50%;
+    background:var(--paper);
+    border:3px solid var(--gold);
+    cursor:pointer;
+  }
+  input[type=range]::-moz-range-track{
+    height:4px; border-radius:2px; background:var(--rule);
+  }
+
+  .chips{
+    display:flex;
+    gap:8px;
+    margin-top:14px;
+    flex-wrap:wrap;
+  }
+  .chip{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    padding:5px 11px;
+    border-radius:14px;
+    border:1px solid var(--rule);
+    background:transparent;
+    color:var(--ink-light);
+    cursor:pointer;
+    transition:all .15s ease;
+  }
+  .chip:hover{ border-color:var(--gold); color:var(--ink); }
+  .chip.active{ background:var(--gold); border-color:var(--gold); color:#fff; }
+
+  .warning{
+    margin-top:16px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12.5px;
+    color:var(--danger-deep);
+    display:none;
+  }
+  .warning.show{ display:block; }
+
+  /* ----- RESULT SIDE ----- */
+  .result{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    text-align:center;
+    padding-top:6px;
+  }
+
+  .stamp-wrap{
+    width:208px; height:208px;
+    margin-bottom:22px;
+  }
+  .stamp{
+    width:208px; height:208px;
+    border-radius:50%;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    transform:rotate(-7deg);
+    transition:transform .4s cubic-bezier(.34,1.56,.64,1);
+    border:5px double currentColor;
+    position:relative;
+  }
+  .stamp::after{
+    content:"";
+    position:absolute;
+    inset:9px;
+    border-radius:50%;
+    border:1px solid currentColor;
+    opacity:0.55;
+  }
+  .stamp.hit{ animation:stampHit .5s cubic-bezier(.34,1.56,.64,1); }
+  @keyframes stampHit{
+    0%{ transform:rotate(-7deg) scale(1.4); opacity:0; }
+    55%{ transform:rotate(-9deg) scale(0.96); opacity:1; }
+    100%{ transform:rotate(-7deg) scale(1); }
+  }
+
+  .stamp.safe{ color:var(--present-deep); }
+  .stamp.risk{ color:var(--danger-deep); }
+
+  .stamp-pct{
+    font-family:'IBM Plex Mono', monospace;
+    font-weight:700;
+    font-size:40px;
+    line-height:1;
+    text-shadow:0 0 1px currentColor;
+  }
+  .stamp-word{
+    font-family:'Kalam', cursive;
+    font-weight:700;
+    font-size:17px;
+    letter-spacing:0.04em;
+    margin-top:4px;
+    text-shadow:0 0 1px currentColor;
+  }
+
+  .verdict-line{
+    font-size:16px;
+    color:var(--ink);
+    max-width:300px;
+    line-height:1.5;
+    margin-bottom:26px;
+  }
+  .verdict-line b{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:16px;
+  }
+  .verdict-line.safe b{ color:var(--present-deep); }
+  .verdict-line.risk b{ color:var(--danger-deep); }
+
+  .roll{
+    width:100%;
+    max-width:300px;
+  }
+  .roll-label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10.5px;
+    letter-spacing:0.12em;
+    text-transform:uppercase;
+    color:var(--ink-faint);
+    margin-bottom:10px;
+  }
+  .roll-grid{
+    display:grid;
+    grid-template-columns:repeat(10, 1fr);
+    gap:6px;
+  }
+  .dot{
+    width:100%;
+    aspect-ratio:1;
+    border-radius:50%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:9px;
+    font-family:'IBM Plex Mono', monospace;
+    font-weight:700;
+    color:#fff;
+    opacity:0;
+    transform:scale(0.4);
+    animation:dotIn .3s ease forwards;
+  }
+  @keyframes dotIn{
+    to{ opacity:1; transform:scale(1); }
+  }
+  .dot.present{ background:var(--present); }
+  .dot.absent{ background:var(--danger); }
+
+  footer{
+    margin-top:54px;
+    padding-top:18px;
+    border-top:1px dashed var(--rule);
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color:var(--ink-faint);
+    display:flex;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:8px;
+  }
+</style>
+</head>
+<body>
+
+<div class="page">
+
+  <header>
+    <div class="eyebrow">Roll No. — / Section —</div>
+    <h1>Attendance Register</h1>
+    <p class="subtitle">Mark your classes held and attended — the register tells you, in ink, exactly how much room you have left.</p>
+  </header>
+
+  <div class="grid">
+
+    <!-- LEDGER -->
+    <div class="ledger">
+      <div class="ledger-title">Entry — today's count</div>
+
+      <div class="row">
+        <label for="total">Classes held <span class="hint">total conducted</span></label>
+        <div class="field">
+          <input type="number" id="total" min="0" value="60" inputmode="numeric">
+          <span class="unit">classes</span>
+        </div>
+      </div>
+
+      <div class="row">
+        <label for="attended">Classes attended <span class="hint">you were present</span></label>
+        <div class="field">
+          <input type="number" id="attended" min="0" value="45" inputmode="numeric">
+          <span class="unit">classes</span>
+        </div>
+      </div>
+
+      <div class="row target-row">
+        <label for="target">Target attendance <span class="target-value" id="targetVal">75%</span></label>
+        <input type="range" id="target" min="50" max="100" value="75" step="1">
+        <div class="chips">
+          <button class="chip" data-val="65">65%</button>
+          <button class="chip active" data-val="75">75%</button>
+          <button class="chip" data-val="80">80%</button>
+          <button class="chip" data-val="90">90%</button>
+        </div>
+      </div>
+
+      <div class="warning" id="warning">Attended can't be more than classes held — check your entry.</div>
+    </div>
+
+    <!-- RESULT -->
+    <div class="result">
+      <div class="stamp-wrap">
+        <div class="stamp safe" id="stamp">
+          <div class="stamp-pct" id="stampPct">75%</div>
+          <div class="stamp-word" id="stampWord">SAFE</div>
+        </div>
+      </div>
+
+      <div class="verdict-line safe" id="verdictLine">You can skip <b id="verdictNum">3</b> more classes and stay at target.</div>
+
+      <div class="roll">
+        <div class="roll-label">This run, by the numbers</div>
+        <div class="roll-grid" id="rollGrid"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <footer>
+    <span>75% is the most common minimum across Indian universities — adjust the dial to match yours.</span>
+    <span id="ratio">45 / 60</span>
+  </footer>
+
+</div>
+
+<script>
+  const totalEl = document.getElementById('total');
+  const attendedEl = document.getElementById('attended');
+  const targetEl = document.getElementById('target');
+  const targetVal = document.getElementById('targetVal');
+  const chips = document.querySelectorAll('.chip');
+  const warning = document.getElementById('warning');
+
+  const stamp = document.getElementById('stamp');
+  const stampPct = document.getElementById('stampPct');
+  const stampWord = document.getElementById('stampWord');
+  const verdictLine = document.getElementById('verdictLine');
+  const verdictNum = document.getElementById('verdictNum');
+  const rollGrid = document.getElementById('rollGrid');
+  const ratio = document.getElementById('ratio');
+
+  function setActiveChip(val){
+    chips.forEach(c => c.classList.toggle('active', Number(c.dataset.val) === val));
+  }
+
+  function updateSliderFill(){
+    const v = Number(targetEl.value);
+    const pct = ((v - targetEl.min) / (targetEl.max - targetEl.min)) * 100;
+    targetEl.style.setProperty('--fillpct', pct + '%');
+  }
+
+  function calcBunkable(attended, total, targetFrac){
+    if (targetFrac >= 1) return 0;
+    const maxTotal = Math.floor(attended / targetFrac);
+    return Math.max(maxTotal - total, 0);
+  }
+
+  function calcNeeded(attended, total, targetFrac){
+    if (targetFrac >= 1){
+      return attended === total ? 0 : Infinity;
+    }
+    const numerator = targetFrac * total - attended;
+    if (numerator <= 0) return 0;
+    const denominator = 1 - targetFrac;
+    return Math.ceil(numerator / denominator);
+  }
+
+  function renderRoll(percent){
+    rollGrid.innerHTML = '';
+    const filled = Math.round(percent / 10); // out of 20 dots, each = 5%
+    const totalDots = 20;
+    const presentCount = Math.round((percent / 100) * totalDots);
+    for (let i = 0; i < totalDots; i++){
+      const d = document.createElement('div');
+      const isPresent = i < presentCount;
+      d.className = 'dot ' + (isPresent ? 'present' : 'absent');
+      d.textContent = isPresent ? '✓' : '✕';
+      d.style.animationDelay = (i * 18) + 'ms';
+      rollGrid.appendChild(d);
+    }
+  }
+
+  function recalc(){
+    let total = Math.max(0, parseInt(totalEl.value) || 0);
+    let attended = Math.max(0, parseInt(attendedEl.value) || 0);
+    const targetPct = Number(targetEl.value);
+    const targetFrac = targetPct / 100;
+
+    targetVal.textContent = targetPct + '%';
+    updateSliderFill();
+
+    if (attended > total){
+      warning.classList.add('show');
+      attended = total;
+    } else {
+      warning.classList.remove('show');
+    }
+
+    ratio.textContent = (Math.max(0,parseInt(attendedEl.value)||0)) + ' / ' + total;
+
+    const percent = total === 0 ? 0 : (attended / total) * 100;
+    const percentRounded = Math.round(percent * 10) / 10;
+
+    const isSafe = percent >= targetPct;
+
+    stamp.classList.remove('hit');
+    void stamp.offsetWidth; // restart animation
+    stamp.classList.add('hit');
+
+    stamp.classList.toggle('safe', isSafe);
+    stamp.classList.toggle('risk', !isSafe);
+    stampPct.textContent = (total === 0 ? '—' : percentRounded + '%');
+    stampWord.textContent = total === 0 ? 'NO DATA' : (isSafe ? 'SAFE' : 'AT RISK');
+
+    verdictLine.classList.toggle('safe', isSafe);
+    verdictLine.classList.toggle('risk', !isSafe);
+
+    if (total === 0){
+      verdictLine.innerHTML = 'Enter how many classes have been held to begin.';
+    } else if (isSafe){
+      const bunkable = calcBunkable(attended, total, targetFrac);
+      verdictLine.innerHTML = bunkable > 0
+        ? `You can skip <b>${bunkable}</b> more class${bunkable === 1 ? '' : 'es'} and stay at target.`
+        : `You're exactly on target — skip one and you'll dip below.`;
+    } else {
+      const needed = calcNeeded(attended, total, targetFrac);
+      verdictLine.innerHTML = Number.isFinite(needed)
+        ? `Attend the next <b>${needed}</b> class${needed === 1 ? '' : 'es'} in a row to reach target.`
+        : `At ${targetPct}%, there's no recovering this run — start fresh next term.`;
+    }
+
+    renderRoll(total === 0 ? 0 : percent);
+  }
+
+  totalEl.addEventListener('input', recalc);
+  attendedEl.addEventListener('input', recalc);
+  targetEl.addEventListener('input', () => { setActiveChip(-1); recalc(); });
+
+  chips.forEach(chip => {
+    chip.addEventListener('click', () => {
+      targetEl.value = chip.dataset.val;
+      setActiveChip(Number(chip.dataset.val));
+      recalc();
+    });
+  });
+
+  updateSliderFill();
+  recalc();
+</script>
+
+</body>
+</html>
